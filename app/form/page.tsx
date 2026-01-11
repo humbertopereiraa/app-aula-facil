@@ -228,6 +228,7 @@ export default function FormularioPage() {
                     size="lg"
                     className="w-full bg-[#3B82F6] text-white hover:bg-[#3B82F6]/90 text-lg py-6"
                     disabled={loading}
+                    style={{ cursor: "pointer" }}
                   >
                     {loading ? (
                       <>

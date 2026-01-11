@@ -9,7 +9,7 @@ interface PlanoAulaData {
   plano: {
     titulo: string
     objetivos: string
-    habilidadesBNCC: Array<{
+    habilidadesBNCC: string | Array<{
       codigo: string
       descricao: string
     }>
@@ -17,18 +17,18 @@ interface PlanoAulaData {
     recursos: string
     metodologia: string
     etapas: {
-      introducao: string
-      desenvolvimento: string
-      fechamento: string
+      introducao: string | { tempoEstimado?: string; passoAPasso?: string }
+      desenvolvimento: string | { tempoEstimado?: string; passoAPasso?: string }
+      fechamento: string | { tempoEstimado?: string; passoAPasso?: string }
     }
     atividadePratica: string
     avaliacao: string
     tarefaCasa: string
-    materiaisComplementares: {
-      video: string
-      livro: string
+    materiaisComplementares: string | {
+      video?: string
+      livro?: string
     }
-    adaptacaoInclusao: {
+    adaptacaoInclusao: string | {
       [key: string]: string | undefined
     }
     quiz: Array<{
@@ -43,6 +43,41 @@ interface PlanoAulaPDFProtegidoProps {
   data: PlanoAulaData
   onVoltar: () => void
 }
+
+const renderEtapa = (etapa: any) => {
+  if (!etapa) return null
+
+  // Caso 1: string simples
+  if (typeof etapa === "string") {
+    return <p className="text-sm text-muted-foreground">{etapa}</p>
+  }
+
+  // Caso 2: objeto com tempoEstimado e passoAPasso
+  if (typeof etapa === "object") {
+    return (
+      <div className="text-sm text-muted-foreground space-y-2">
+        {etapa.tempoEstimado && (
+          <p>
+            <strong>Tempo estimado:</strong> {etapa.tempoEstimado}
+          </p>
+        )}
+
+        {Array.isArray(etapa.passoAPasso) ? (
+          <ul className="list-disc list-inside space-y-1">
+            {etapa.passoAPasso.map((passo: string, index: number) => (
+              <li key={index}>{passo}</li>
+            ))}
+          </ul>
+        ) : (
+          etapa.passoAPasso && <p>{etapa.passoAPasso}</p>
+        )}
+      </div>
+    )
+  }
+
+  return null
+}
+
 
 export function PlanoAulaPDFProtegido({ data, onVoltar }: PlanoAulaPDFProtegidoProps) {
   const printRef = useRef<HTMLDivElement>(null)
@@ -163,12 +198,18 @@ export function PlanoAulaPDFProtegido({ data, onVoltar }: PlanoAulaPDFProtegidoP
               <CardTitle className="text-[#A78BFA]">Habilidades da BNCC</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              {plano?.habilidadesBNCC?.map((habilidade, index) => (
-                <div key={index} className="border-l-4 border-[#A78BFA] pl-4">
-                  <p className="font-semibold text-sm">{habilidade.codigo}</p>
-                  <p className="text-sm text-muted-foreground">{habilidade.descricao}</p>
-                </div>
-              ))}
+              {Array.isArray(plano.habilidadesBNCC) ? (
+                plano.habilidadesBNCC.map((habilidade, index) => (
+                  <div key={index} className="border-l-4 border-[#A78BFA] pl-4">
+                    <p className="font-semibold text-sm">{habilidade.codigo}</p>
+                    <p className="text-sm text-muted-foreground">{habilidade.descricao}</p>
+                  </div>
+                ))
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  {plano.habilidadesBNCC}
+                </p>
+              )}
             </CardContent>
           </Card>
 
@@ -211,15 +252,17 @@ export function PlanoAulaPDFProtegido({ data, onVoltar }: PlanoAulaPDFProtegidoP
             <CardContent className="space-y-4">
               <div>
                 <h4 className="font-semibold text-sm mb-2 text-[#3B82F6]">Introdução</h4>
-                <p className="text-sm text-muted-foreground">{plano?.etapas?.introducao}</p>
+                {renderEtapa(plano?.etapas?.introducao)}
               </div>
+
               <div>
                 <h4 className="font-semibold text-sm mb-2 text-[#A78BFA]">Desenvolvimento</h4>
-                <p className="text-sm text-muted-foreground">{plano?.etapas?.desenvolvimento}</p>
+                {renderEtapa(plano?.etapas?.desenvolvimento)}
               </div>
+
               <div>
                 <h4 className="font-semibold text-sm mb-2 text-[#FCD34D]">Fechamento</h4>
-                <p className="text-sm text-muted-foreground">{plano?.etapas?.fechamento}</p>
+                {renderEtapa(plano?.etapas?.fechamento)}
               </div>
             </CardContent>
           </Card>
@@ -261,14 +304,31 @@ export function PlanoAulaPDFProtegido({ data, onVoltar }: PlanoAulaPDFProtegidoP
               <CardTitle className="text-[#FCD34D]">Materiais Complementares</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
-              <div>
-                <p className="font-semibold text-sm">Vídeo:</p>
-                <p className="text-sm text-muted-foreground">{plano?.materiaisComplementares?.video}</p>
-              </div>
-              <div>
-                <p className="font-semibold text-sm">Livro:</p>
-                <p className="text-sm text-muted-foreground">{plano?.materiaisComplementares?.livro}</p>
-              </div>
+              {typeof plano.materiaisComplementares === "string" ? (
+                <p className="text-sm text-muted-foreground">
+                  {plano.materiaisComplementares}
+                </p>
+              ) : (
+                <>
+                  {plano.materiaisComplementares?.video && (
+                    <div>
+                      <p className="font-semibold text-sm">Vídeo:</p>
+                      <p className="text-sm text-muted-foreground">
+                        {plano.materiaisComplementares.video}
+                      </p>
+                    </div>
+                  )}
+
+                  {plano.materiaisComplementares?.livro && (
+                    <div>
+                      <p className="font-semibold text-sm">Livro:</p>
+                      <p className="text-sm text-muted-foreground">
+                        {plano.materiaisComplementares.livro}
+                      </p>
+                    </div>
+                  )}
+                </>
+              )}
             </CardContent>
           </Card>
 
@@ -304,6 +364,17 @@ export function PlanoAulaPDFProtegido({ data, onVoltar }: PlanoAulaPDFProtegidoP
               </Card>
             )}
 
+          {plano?.adaptacaoInclusao && typeof plano.adaptacaoInclusao === "string" && (
+            <Card className="relative z-10">
+              <CardHeader>
+                <CardTitle className="text-[#A78BFA]">Adaptações para Inclusão</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm">{plano.adaptacaoInclusao}</p>
+              </CardContent>
+            </Card>
+          )}
+
           {/* Quiz */}
           <Card className="relative z-10">
             <CardHeader>
@@ -318,7 +389,11 @@ export function PlanoAulaPDFProtegido({ data, onVoltar }: PlanoAulaPDFProtegidoP
                   <div className="space-y-1 pl-4">
                     {questao?.alternativas.map((alternativa, altIndex) => {
                       const letra = String.fromCharCode(97 + altIndex)
-                      const isCorreta = letra === questao.respostaCorreta.toLowerCase()
+                      const letraCorreta = questao.respostaCorreta
+                        ?.trim()
+                        ?.charAt(0)
+                        ?.toLowerCase()
+                      const isCorreta = letra === letraCorreta
                       return (
                         <p
                           key={altIndex}
